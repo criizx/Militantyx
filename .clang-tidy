@@ -5,6 +5,7 @@ Checks: >
   clang-analyzer-*,
   performance-*,
   portability-*,
+  -portability-avoid-pragma-once,
   readability-container-*,
   readability-identifier-naming,
   readability-make-member-function-const,
@@ -12,7 +13,7 @@ Checks: >
 WarningsAsErrors: ''
 HeaderFilterRegex: '(^|/)sources/core/(src|include|tests)/'
 CheckOptions:
-  readability-identifier-naming.NamespaceCase: CamelCase # PascalCase
+  readability-identifier-naming.NamespaceCase: lower_case
 
   readability-identifier-naming.ClassCase: CamelCase # PascalCase
   readability-identifier-naming.StructCase: CamelCase # PascalCase
@@ -35,9 +36,8 @@ CheckOptions:
   readability-identifier-naming.PublicMemberCase: camelBack # camelCase
 
   readability-identifier-naming.PrivateMemberPrefix: '' # no prefix
-  readability-identifier-naming.PrivateMemberSuffix: '' # no suffix
+  readability-identifier-naming.PrivateMemberSuffix: '_' # name_
 
   readability-identifier-naming.AbstractClassCase: CamelCase # PascalCase
-  readability-identifier-naming.AbstractClassPrefix: I # I prefix
 
   readability-identifier-naming.MacroDefinitionCase: UPPER_CASE # UPPER_CASE

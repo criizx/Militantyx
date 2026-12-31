@@ -6,16 +6,16 @@ namespace militantyx::capture
 {
 struct CapturedPacket
 {
-    std::uint64_t timestamp_ns{};
-    std::uint64_t packet_index{};
-    std::uint32_t original_length{};
+    std::uint64_t timestampNs{};
+    std::uint64_t packetIndex{};
+    std::uint32_t originalLength{};
     std::vector<std::byte> data;
 };
 struct SourceMetadata
 {
-    bool little_endian{};
-    bool nanosecond_precision{};
+    bool littleEndian{};
+    bool nanosecondPrecision{};
     std::uint32_t snaplen{};
-    std::uint32_t link_type{};
+    std::uint32_t linkType{};
 };
 } // namespace militantyx::capture

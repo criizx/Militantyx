@@ -8,14 +8,14 @@ struct LiveCaptureConfig
 {
     std::string interface;
     int snaplen{65535};
-    int buffer_bytes{4 * 1024 * 1024};
+    int bufferBytes{4 * 1024 * 1024};
     bool promiscuous{false};
 };
 struct CaptureStats
 {
     unsigned received{};
     unsigned dropped{};
-    unsigned interface_dropped{};
+    unsigned interfaceDropped{};
 };
 
 class LivePacketSource final : public PacketSource

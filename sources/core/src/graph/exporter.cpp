@@ -124,12 +124,12 @@ class AtomicFile
 {
   public:
     explicit AtomicFile(std::filesystem::path targetPath)
-        : target(std::move(targetPath)), tmp(target.parent_path() / (target.filename().string() + ".tmp")),
-          stream(tmp, std::ios::binary | std::ios::trunc)
+        : target_(std::move(targetPath)), tmp_(target_.parent_path() / (target_.filename().string() + ".tmp")),
+          stream_(tmp_, std::ios::binary | std::ios::trunc)
     {
-        if (!stream)
+        if (!stream_)
         {
-            throw std::runtime_error("Cannot open temporary output file: " + tmp.string());
+            throw std::runtime_error("Cannot open temporary output file: " + tmp_.string());
         }
     }
     AtomicFile(const AtomicFile &) = delete;
@@ -138,41 +138,41 @@ class AtomicFile
     AtomicFile &operator=(AtomicFile &&) = delete;
     ~AtomicFile()
     {
-        if (!kept)
+        if (!kept_)
         {
-            stream.close();
+            stream_.close();
             std::error_code ignored;
-            std::filesystem::remove(published ? target : tmp, ignored);
+            std::filesystem::remove(published_ ? target_ : tmp_, ignored);
         }
     }
     [[nodiscard]] std::ostream &Stream() noexcept
     {
-        return stream;
+        return stream_;
     }
     auto Close() -> void
     {
-        stream.close();
-        if (!stream)
+        stream_.close();
+        if (!stream_)
         {
-            throw std::runtime_error("Failed writing temporary output file: " + tmp.string());
+            throw std::runtime_error("Failed writing temporary output file: " + tmp_.string());
         }
     }
     auto Publish() -> void
     {
-        std::filesystem::rename(tmp, target);
-        published = true;
+        std::filesystem::rename(tmp_, target_);
+        published_ = true;
     }
     auto Keep() noexcept -> void
     {
-        kept = true;
+        kept_ = true;
     }
 
   private:
-    std::filesystem::path target;
-    std::filesystem::path tmp;
-    std::ofstream stream;
-    bool published{};
-    bool kept{};
+    std::filesystem::path target_;
+    std::filesystem::path tmp_;
+    std::ofstream stream_;
+    bool published_{};
+    bool kept_{};
 };
 
 std::span<const std::string_view> FeatureNames(FeatureSchema schema) noexcept
@@ -548,25 +548,25 @@ ExtractSummary ExtractPcap(const ExtractConfig &config)
 
     std::optional<std::uint64_t> firstTsNs;
     std::optional<std::uint64_t> prevTsNs;
-    while (auto captured = source.next())
+    while (auto captured = source.Next())
     {
         ++summary.records;
-        if (prevTsNs && captured->timestamp_ns < *prevTsNs)
+        if (prevTsNs && captured->timestampNs < *prevTsNs)
         {
             throw std::runtime_error("non_monotonic_capture: timestamp regressed at packet " +
-                                     std::to_string(captured->packet_index));
+                                     std::to_string(captured->packetIndex));
         }
-        prevTsNs = captured->timestamp_ns;
+        prevTsNs = captured->timestampNs;
         if (!firstTsNs)
         {
             firstTsNs = prevTsNs;
         }
 
-        const auto decoded = parsing::DecodePacket(*captured, source.metadata().link_type);
+        const auto decoded = parsing::DecodePacket(*captured, source.Metadata().linkType);
         if (const auto *packet = std::get_if<parsing::ParsedPacket>(&decoded))
         {
             ++summary.accepted;
-            if (packet->payload_truncated)
+            if (packet->payloadTruncated)
             {
                 ++summary.payloadTruncated;
             }
@@ -585,7 +585,7 @@ ExtractSummary ExtractPcap(const ExtractConfig &config)
             else
             {
                 ++summary.rejected;
-                accumulator.NoteRejected(captured->timestamp_ns);
+                accumulator.NoteRejected(captured->timestampNs);
             }
         }
     }

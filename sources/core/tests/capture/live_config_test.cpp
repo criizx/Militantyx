@@ -11,9 +11,9 @@ TEST_CASE("Live configuration validation does not open interfaces")
     config.snaplen = 0;
     REQUIRE_THROWS_AS(ValidateLiveConfig(config), CaptureError);
     config.snaplen = 65535;
-    config.buffer_bytes = -1;
+    config.bufferBytes = -1;
     REQUIRE_THROWS_AS(ValidateLiveConfig(config), CaptureError);
-    config.buffer_bytes = 1024;
+    config.bufferBytes = 1024;
     config.interface = std::string("a\0b", 3);
     REQUIRE_THROWS_AS(ValidateLiveConfig(config), CaptureError);
 }

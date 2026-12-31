@@ -8,7 +8,7 @@ namespace militantyx::capture
 void ValidateLiveConfig(const LiveCaptureConfig &config)
 {
     if (config.interface.empty() || config.interface.find('\0') != std::string::npos || config.snaplen < 1 ||
-        config.snaplen > 16 * 1024 * 1024 || config.buffer_bytes < 1 || config.buffer_bytes > 256 * 1024 * 1024)
+        config.snaplen > 16 * 1024 * 1024 || config.bufferBytes < 1 || config.bufferBytes > 256 * 1024 * 1024)
     {
         throw CaptureError("Invalid live interface, snaplen or buffer size");
     }
@@ -30,7 +30,7 @@ LivePacketSource::LivePacketSource(const LiveCaptureConfig &config) : impl_(std:
     }
     auto *handle = impl_->handle.get();
     if (pcap_set_snaplen(handle, config.snaplen) != 0 || pcap_set_promisc(handle, config.promiscuous ? 1 : 0) != 0 ||
-        pcap_set_buffer_size(handle, config.buffer_bytes) != 0 || pcap_set_timeout(handle, 100) != 0 ||
+        pcap_set_buffer_size(handle, config.bufferBytes) != 0 || pcap_set_timeout(handle, 100) != 0 ||
         pcap_set_tstamp_precision(handle, PCAP_TSTAMP_PRECISION_MICRO) != 0)
     {
         throw CaptureError(pcap_geterr(handle));

@@ -5,7 +5,7 @@
 
 #include <spdlog/sinks/stdout_color_sinks.h>
 
-namespace militantyx::Logging
+namespace militantyx::logging
 {
 namespace
 {
@@ -61,4 +61,4 @@ spdlog::level::level_enum ToSpdlogLevel(const LogLevel level) noexcept
 
     return spdlog::level::off;
 }
-} // namespace militantyx::Logging
+} // namespace militantyx::logging

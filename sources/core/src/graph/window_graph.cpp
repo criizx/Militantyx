@@ -43,13 +43,13 @@ double WindowAccumulator::Welford::PopulationStd() const noexcept
 
 void WindowAccumulator::NodeAccum::RecordPacket(const parsing::ParsedPacket &packet, std::uint64_t flowSequence)
 {
-    sizeStats.Push(static_cast<double>(packet.ip_total_length));
+    sizeStats.Push(static_cast<double>(packet.ipTotalLength));
     if (lastPacketNs)
     {
-        const double iatMs = static_cast<double>(packet.timestamp_ns - *lastPacketNs) / static_cast<double>(kNsPerMs);
+        const double iatMs = static_cast<double>(packet.timestampNs - *lastPacketNs) / static_cast<double>(kNsPerMs);
         iatMsStats.Push(iatMs);
     }
-    lastPacketNs = packet.timestamp_ns;
+    lastPacketNs = packet.timestampNs;
     if (packet.protocol == 6)
     {
         tcpFlows.insert(flowSequence);
@@ -93,14 +93,14 @@ std::vector<GraphWindow> WindowAccumulator::Add(const parsing::ParsedPacket &pac
         {
             throw std::invalid_argument("WindowAccumulator requires TCP or UDP packet");
         }
-        if ((lastTimestampNs_ && packet.timestamp_ns < *lastTimestampNs_) ||
-            (lastPacketIndex_ && packet.packet_index <= *lastPacketIndex_))
+        if ((lastTimestampNs_ && packet.timestampNs < *lastTimestampNs_) ||
+            (lastPacketIndex_ && packet.packetIndex <= *lastPacketIndex_))
         {
             throw std::invalid_argument("Non-monotonic packet sequence");
         }
         if (!originNs_)
         {
-            const std::uint64_t grid = packet.timestamp_ns / windowNs_;
+            const std::uint64_t grid = packet.timestampNs / windowNs_;
             originNs_ = grid * windowNs_;
             if (pendingRejectedGrid_)
             {
@@ -110,11 +110,11 @@ std::vector<GraphWindow> WindowAccumulator::Add(const parsing::ParsedPacket &pac
                 pendingRejectedCount_ = 0;
             }
         }
-        if (packet.timestamp_ns < *originNs_)
+        if (packet.timestampNs < *originNs_)
         {
             throw std::invalid_argument("Packet timestamp precedes window origin");
         }
-        const std::uint64_t windowIdx = (packet.timestamp_ns - *originNs_) / windowNs_;
+        const std::uint64_t windowIdx = (packet.timestampNs - *originNs_) / windowNs_;
 
         std::vector<GraphWindow> emitted;
         if (active_ && windowIdx > active_->windowIndex)
@@ -139,14 +139,14 @@ std::vector<GraphWindow> WindowAccumulator::Add(const parsing::ParsedPacket &pac
         }
         ActiveWindow &window = *active_;
 
-        if (HistoryEnabled() && packet.src_ipv4 != packet.dst_ipv4)
+        if (HistoryEnabled() && packet.srcIpv4 != packet.dstIpv4)
         {
             RecordHistory(packet); // after emitting earlier windows, so they never see later packets
         }
 
-        const std::uint32_t src = packet.src_ipv4;
-        const std::uint32_t dst = packet.dst_ipv4;
-        const std::uint16_t ipBytes = packet.ip_total_length;
+        const std::uint32_t src = packet.srcIpv4;
+        const std::uint32_t dst = packet.dstIpv4;
+        const std::uint16_t ipBytes = packet.ipTotalLength;
 
         if (src == dst)
         {
@@ -177,25 +177,25 @@ std::vector<GraphWindow> WindowAccumulator::Add(const parsing::ParsedPacket &pac
             auto &edge = window.edges[{src, dst}];
             if (edge.packets == 0)
             {
-                edge.firstNs = packet.timestamp_ns;
+                edge.firstNs = packet.timestampNs;
             }
             edge.packets += 1;
             edge.ipBytes += ipBytes;
-            edge.lastNs = packet.timestamp_ns;
+            edge.lastNs = packet.timestampNs;
         }
 
         // Update FlowWindowSlice for B0 baseline and evidence.
-        const std::pair<std::uint32_t, std::uint16_t> srcEp{src, packet.src_port};
-        const std::pair<std::uint32_t, std::uint16_t> dstEp{dst, packet.dst_port};
+        const std::pair<std::uint32_t, std::uint16_t> srcEp{src, packet.srcPort};
+        const std::pair<std::uint32_t, std::uint16_t> dstEp{dst, packet.dstPort};
         const bool forward = srcEp <= dstEp;
         auto &slice = window.slices[flowSequence];
         if (slice.sizeStats.count == 0)
         {
             slice.flowSequence = flowSequence;
             slice.protocol = packet.protocol;
-            slice.firstNs = packet.timestamp_ns;
+            slice.firstNs = packet.timestampNs;
         }
-        slice.lastNs = packet.timestamp_ns;
+        slice.lastNs = packet.timestampNs;
         if (forward)
         {
             slice.packetsA += 1;
@@ -210,13 +210,13 @@ std::vector<GraphWindow> WindowAccumulator::Add(const parsing::ParsedPacket &pac
         if (slice.lastPacketNs)
         {
             const double iatMs =
-                static_cast<double>(packet.timestamp_ns - *slice.lastPacketNs) / static_cast<double>(kNsPerMs);
+                static_cast<double>(packet.timestampNs - *slice.lastPacketNs) / static_cast<double>(kNsPerMs);
             slice.iatMsStats.Push(iatMs);
         }
-        slice.lastPacketNs = packet.timestamp_ns;
+        slice.lastPacketNs = packet.timestampNs;
 
-        lastTimestampNs_ = packet.timestamp_ns;
-        lastPacketIndex_ = packet.packet_index;
+        lastTimestampNs_ = packet.timestampNs;
+        lastPacketIndex_ = packet.packetIndex;
         return emitted;
     }
     catch (...)
@@ -265,12 +265,12 @@ void WindowAccumulator::AttributeRejected(std::uint64_t timestampNs)
 
 void WindowAccumulator::RecordHistory(const parsing::ParsedPacket &packet)
 {
-    auto &pair = history_[packet.src_ipv4].pairs[packet.dst_ipv4];
-    if (!pair.lastNs || packet.timestamp_ns - *pair.lastNs > kBeaconGapNs)
+    auto &pair = history_[packet.srcIpv4].pairs[packet.dstIpv4];
+    if (!pair.lastNs || packet.timestampNs - *pair.lastNs > kBeaconGapNs)
     {
-        pair.events.push_back(packet.timestamp_ns);
+        pair.events.push_back(packet.timestampNs);
     }
-    pair.lastNs = packet.timestamp_ns;
+    pair.lastNs = packet.timestampNs;
 }
 
 std::array<double, 3> WindowAccumulator::HistoryFeatures(std::uint32_t ip, const NodeAccum &acc,

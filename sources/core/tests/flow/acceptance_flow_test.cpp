@@ -31,15 +31,15 @@ ParsedPacket Tcp(const TcpPacket &spec)
 {
     const auto [index, seconds, fromA, flags, bytes] = spec;
     ParsedPacket p;
-    p.packet_index = index;
-    p.timestamp_ns = seconds * second;
-    p.src_ipv4 = fromA ? hostA : hostC;
-    p.dst_ipv4 = fromA ? hostC : hostA;
-    p.src_port = fromA ? 50000 : 443;
-    p.dst_port = fromA ? 443 : 50000;
+    p.packetIndex = index;
+    p.timestampNs = seconds * second;
+    p.srcIpv4 = fromA ? hostA : hostC;
+    p.dstIpv4 = fromA ? hostC : hostA;
+    p.srcPort = fromA ? 50000 : 443;
+    p.dstPort = fromA ? 443 : 50000;
     p.protocol = 6;
-    p.tcp_flags = flags;
-    p.ip_total_length = bytes;
+    p.tcpFlags = flags;
+    p.ipTotalLength = bytes;
     return p;
 }
 
@@ -47,14 +47,14 @@ ParsedPacket Udp(const UdpPacket &spec)
 {
     const auto [index, seconds, fromB] = spec;
     ParsedPacket p;
-    p.packet_index = index;
-    p.timestamp_ns = seconds * second;
-    p.src_ipv4 = fromB ? 0x0a000014 : hostC;
-    p.dst_ipv4 = fromB ? hostC : 0x0a000014;
-    p.src_port = fromB ? 53000 : 53;
-    p.dst_port = fromB ? 53 : 53000;
+    p.packetIndex = index;
+    p.timestampNs = seconds * second;
+    p.srcIpv4 = fromB ? 0x0a000014 : hostC;
+    p.dstIpv4 = fromB ? hostC : 0x0a000014;
+    p.srcPort = fromB ? 53000 : 53;
+    p.dstPort = fromB ? 53 : 53000;
     p.protocol = 17;
-    p.ip_total_length = 70;
+    p.ipTotalLength = 70;
     return p;
 }
 

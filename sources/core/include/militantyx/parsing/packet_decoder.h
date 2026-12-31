@@ -6,27 +6,27 @@ namespace militantyx::parsing
 {
 enum class ParseIssue : std::uint8_t
 {
-    truncated_header,
-    invalid_ipv4,
-    invalid_transport,
-    fragmented_ipv4,
-    unsupported_link,
-    unsupported_encapsulation,
-    unsupported_network,
-    unsupported_transport
+    TruncatedHeader,
+    InvalidIpv4,
+    InvalidTransport,
+    FragmentedIpv4,
+    UnsupportedLink,
+    UnsupportedEncapsulation,
+    UnsupportedNetwork,
+    UnsupportedTransport
 };
 struct ParsedPacket
 {
-    std::uint64_t timestamp_ns{};
-    std::uint64_t packet_index{};
-    std::uint32_t src_ipv4{};
-    std::uint32_t dst_ipv4{};
-    std::uint16_t src_port{};
-    std::uint16_t dst_port{};
-    std::uint16_t ip_total_length{};
+    std::uint64_t timestampNs{};
+    std::uint64_t packetIndex{};
+    std::uint32_t srcIpv4{};
+    std::uint32_t dstIpv4{};
+    std::uint16_t srcPort{};
+    std::uint16_t dstPort{};
+    std::uint16_t ipTotalLength{};
     std::uint8_t protocol{};
-    std::uint8_t tcp_flags{};
-    bool payload_truncated{};
+    std::uint8_t tcpFlags{};
+    bool payloadTruncated{};
 };
 using ParseResult = std::variant<ParsedPacket, ParseIssue>;
 // PCAP LINKTYPE_* values accepted by the decoder.

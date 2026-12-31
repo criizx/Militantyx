@@ -36,15 +36,15 @@ struct PacketSpec
 ParsedPacket MakePacket(const PacketSpec &spec)
 {
     ParsedPacket p;
-    p.packet_index = spec.index;
-    p.timestamp_ns = spec.sec * kSec;
-    p.src_ipv4 = spec.srcIp;
-    p.dst_ipv4 = spec.dstIp;
-    p.src_port = spec.srcPort;
-    p.dst_port = spec.dstPort;
+    p.packetIndex = spec.index;
+    p.timestampNs = spec.sec * kSec;
+    p.srcIpv4 = spec.srcIp;
+    p.dstIpv4 = spec.dstIp;
+    p.srcPort = spec.srcPort;
+    p.dstPort = spec.dstPort;
     p.protocol = spec.proto;
-    p.ip_total_length = spec.ipBytes;
-    p.tcp_flags = spec.proto == 6 ? spec.tcpFlags : 0;
+    p.ipTotalLength = spec.ipBytes;
+    p.tcpFlags = spec.proto == 6 ? spec.tcpFlags : 0;
     return p;
 }
 } // namespace
@@ -335,14 +335,14 @@ std::vector<GraphWindow> RunV2(std::vector<HistPacket> packets, std::uint64_t hi
     for (const auto &hp : packets)
     {
         ParsedPacket p;
-        p.packet_index = index++;
-        p.timestamp_ns = hp.ns;
-        p.src_ipv4 = hp.src;
-        p.dst_ipv4 = hp.dst;
-        p.src_port = 1000;
-        p.dst_port = 2000;
+        p.packetIndex = index++;
+        p.timestampNs = hp.ns;
+        p.srcIpv4 = hp.src;
+        p.dstIpv4 = hp.dst;
+        p.srcPort = 1000;
+        p.dstPort = 2000;
         p.protocol = 17;
-        p.ip_total_length = hp.bytes;
+        p.ipTotalLength = hp.bytes;
         for (auto &w : accum.Add(p, 0))
         {
             windows.push_back(std::move(w));

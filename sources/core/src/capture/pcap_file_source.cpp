@@ -38,39 +38,39 @@ PcapFileSource::PcapFileSource(const std::filesystem::path &path) : input_(path,
     switch (magic)
     {
     case 0xd4c3b2a1U:
-        metadata_.little_endian = true;
+        metadata_.littleEndian = true;
         break;
     case 0xa1b2c3d4U:
         break;
     case 0x4d3cb2a1U:
-        metadata_.little_endian = true;
-        metadata_.nanosecond_precision = true;
+        metadata_.littleEndian = true;
+        metadata_.nanosecondPrecision = true;
         break;
     case 0xa1b23c4dU:
-        metadata_.nanosecond_precision = true;
+        metadata_.nanosecondPrecision = true;
         break;
     default:
         throw CaptureError("Unsupported PCAP magic (PCAPNG is not supported)");
     }
     const auto field = [&](std::size_t offset, std::size_t size) {
-        return Decode(std::span(header).subspan(offset, size), metadata_.little_endian);
+        return Decode(std::span(header).subspan(offset, size), metadata_.littleEndian);
     };
     if (field(4, 2) != 2 || field(6, 2) != 4)
     {
         throw CaptureError("Unsupported PCAP version");
     }
     metadata_.snaplen = field(16, 4);
-    metadata_.link_type = field(20, 4);
+    metadata_.linkType = field(20, 4);
     if (metadata_.snaplen == 0)
     {
         throw CaptureError("PCAP snaplen must be positive");
     }
-    if (!parsing::IsSupportedLinkType(metadata_.link_type))
+    if (!parsing::IsSupportedLinkType(metadata_.linkType))
     {
         throw CaptureError("Unsupported PCAP link type (Ethernet, Linux SLL and SLL2 are supported)");
     }
 }
-std::optional<CapturedPacket> PcapFileSource::next()
+std::optional<CapturedPacket> PcapFileSource::Next()
 {
     if (failed_)
     {
@@ -89,14 +89,14 @@ std::optional<CapturedPacket> PcapFileSource::next()
             throw CaptureError("Truncated PCAP record header or read failure");
         }
         const auto field = [&](std::size_t offset) {
-            return Decode(std::span(header).subspan(offset, 4), metadata_.little_endian);
+            return Decode(std::span(header).subspan(offset, 4), metadata_.littleEndian);
         };
         const auto seconds = field(0);
         const auto fraction = field(4);
         const auto captured = field(8);
         const auto original = field(12);
-        const auto scale = metadata_.nanosecond_precision ? 1U : 1000U;
-        if (fraction >= (metadata_.nanosecond_precision ? 1000000000U : 1000000U))
+        const auto scale = metadata_.nanosecondPrecision ? 1U : 1000U;
+        if (fraction >= (metadata_.nanosecondPrecision ? 1000000000U : 1000000U))
         {
             throw CaptureError("Invalid PCAP timestamp fraction");
         }

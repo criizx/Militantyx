@@ -39,14 +39,14 @@ TEST_CASE("Decoder extracts directed TCP and UDP metadata")
         const auto result = DecodePacket(Packet(tcp));
         REQUIRE(std::holds_alternative<ParsedPacket>(result));
         const auto p = std::get<ParsedPacket>(result);
-        CHECK(p.src_ipv4 == 0x0a000001);
-        CHECK(p.dst_ipv4 == 0x0a000002);
-        CHECK(p.src_port == 0x1234);
-        CHECK(p.dst_port == 80);
-        CHECK(p.packet_index == 7);
-        CHECK(p.timestamp_ns == 123);
+        CHECK(p.srcIpv4 == 0x0a000001);
+        CHECK(p.dstIpv4 == 0x0a000002);
+        CHECK(p.srcPort == 0x1234);
+        CHECK(p.dstPort == 80);
+        CHECK(p.packetIndex == 7);
+        CHECK(p.timestampNs == 123);
         CHECK(p.protocol == (tcp ? 6 : 17));
-        CHECK_FALSE(p.payload_truncated);
+        CHECK_FALSE(p.payloadTruncated);
     }
 }
 TEST_CASE("Decoder rejects every incomplete TCP header prefix")
@@ -55,50 +55,50 @@ TEST_CASE("Decoder rejects every incomplete TCP header prefix")
     {
         auto p = Packet();
         p.data.resize(size);
-        CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::truncated_header);
+        CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::TruncatedHeader);
     }
 }
 TEST_CASE("Decoder accepts payload truncation but ignores Ethernet padding")
 {
     auto p = Packet();
     p.data[17] = std::byte{60};
-    CHECK(std::get<ParsedPacket>(DecodePacket(p)).payload_truncated);
+    CHECK(std::get<ParsedPacket>(DecodePacket(p)).payloadTruncated);
     p.data[17] = std::byte{40};
     p.data.resize(64);
-    CHECK_FALSE(std::get<ParsedPacket>(DecodePacket(p)).payload_truncated);
+    CHECK_FALSE(std::get<ParsedPacket>(DecodePacket(p)).payloadTruncated);
 }
 TEST_CASE("Decoder rejects all IPv4 fragments and invalid transport lengths")
 {
     auto p = Packet();
     p.data[20] = std::byte{0x20};
-    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::fragmented_ipv4);
+    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::FragmentedIpv4);
     p.data[20] = std::byte{0};
     p.data[21] = std::byte{1};
-    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::fragmented_ipv4);
+    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::FragmentedIpv4);
     p = Packet();
     p.data[46] = std::byte{0x40};
-    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::invalid_transport);
+    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::InvalidTransport);
     p = Packet(false);
     p.data[39] = std::byte{9};
-    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::invalid_transport);
+    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::InvalidTransport);
     p = Packet(false);
     p.data[17] = std::byte{32};
     p.data.resize(46);
     CHECK(std::holds_alternative<ParsedPacket>(DecodePacket(p)));
     p = Packet();
     p.data[14] = std::byte{0x44};
-    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::invalid_ipv4);
+    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::InvalidIpv4);
 }
 TEST_CASE("Decoder separates outside-scope protocols from malformed packets")
 {
     auto p = Packet();
     p.data[12] = std::byte{0x88};
     p.data[13] = std::byte{0xa8};
-    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::unsupported_encapsulation);
+    CHECK(std::get<ParseIssue>(DecodePacket(p)) == ParseIssue::UnsupportedEncapsulation);
     p.data[12] = std::byte{0x86};
     p.data[13] = std::byte{0xdd};
     CHECK(IsOutsideScope(std::get<ParseIssue>(DecodePacket(p))));
-    CHECK_FALSE(IsOutsideScope(ParseIssue::truncated_header));
+    CHECK_FALSE(IsOutsideScope(ParseIssue::TruncatedHeader));
     CHECK(IsOutsideScope(std::get<ParseIssue>(DecodePacket(p, 101))));
 }
 TEST_CASE("Decoder strips exactly one 802.1Q tag")
@@ -110,20 +110,20 @@ TEST_CASE("Decoder strips exactly one 802.1Q tag")
     auto vlan = p;
     vlan.data = tagged;
     const auto parsed = std::get<ParsedPacket>(DecodePacket(vlan));
-    CHECK(parsed.src_ipv4 == 0x0a000001);
-    CHECK(parsed.dst_port == 80);
-    CHECK_FALSE(parsed.payload_truncated);
+    CHECK(parsed.srcIpv4 == 0x0a000001);
+    CHECK(parsed.dstPort == 80);
+    CHECK_FALSE(parsed.payloadTruncated);
     // QinQ (a second 802.1Q tag or an 802.1ad outer tag) stays outside scope.
     auto qinq = vlan;
     qinq.data[16] = std::byte{0x81};
     qinq.data[17] = std::byte{0x00};
-    CHECK(std::get<ParseIssue>(DecodePacket(qinq)) == ParseIssue::unsupported_encapsulation);
+    CHECK(std::get<ParseIssue>(DecodePacket(qinq)) == ParseIssue::UnsupportedEncapsulation);
     auto ad = p;
     ad.data[12] = std::byte{0x88};
     ad.data[13] = std::byte{0xa8};
-    CHECK(std::get<ParseIssue>(DecodePacket(ad)) == ParseIssue::unsupported_encapsulation);
+    CHECK(std::get<ParseIssue>(DecodePacket(ad)) == ParseIssue::UnsupportedEncapsulation);
     vlan.data.resize(17);
-    CHECK(std::get<ParseIssue>(DecodePacket(vlan)) == ParseIssue::truncated_header);
+    CHECK(std::get<ParseIssue>(DecodePacket(vlan)) == ParseIssue::TruncatedHeader);
 }
 TEST_CASE("Decoder reads Linux cooked SLL and SLL2 headers")
 {
@@ -142,15 +142,15 @@ TEST_CASE("Decoder reads Linux cooked SLL and SLL2 headers")
     for (const auto &[packet, linkType] : {std::pair{sll, kLinkTypeLinuxSll}, std::pair{sll2, kLinkTypeLinuxSll2}})
     {
         const auto parsed = std::get<ParsedPacket>(DecodePacket(packet, linkType));
-        CHECK(parsed.src_ipv4 == 0x0a000001);
-        CHECK(parsed.dst_ipv4 == 0x0a000002);
+        CHECK(parsed.srcIpv4 == 0x0a000001);
+        CHECK(parsed.dstIpv4 == 0x0a000002);
         CHECK(parsed.protocol == 17);
         auto shortHeader = packet;
         shortHeader.data.resize(linkType == kLinkTypeLinuxSll ? 15 : 19);
-        CHECK(std::get<ParseIssue>(DecodePacket(shortHeader, linkType)) == ParseIssue::truncated_header);
+        CHECK(std::get<ParseIssue>(DecodePacket(shortHeader, linkType)) == ParseIssue::TruncatedHeader);
     }
     auto ipv6 = sll;
     ipv6.data[14] = std::byte{0x86};
     ipv6.data[15] = std::byte{0xdd};
-    CHECK(std::get<ParseIssue>(DecodePacket(ipv6, kLinkTypeLinuxSll)) == ParseIssue::unsupported_network);
+    CHECK(std::get<ParseIssue>(DecodePacket(ipv6, kLinkTypeLinuxSll)) == ParseIssue::UnsupportedNetwork);
 }

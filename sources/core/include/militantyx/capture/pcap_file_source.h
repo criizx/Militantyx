@@ -16,17 +16,17 @@ class PcapFileSource final : public PacketSource
 {
   public:
     explicit PcapFileSource(const std::filesystem::path &path);
-    [[nodiscard]] std::optional<CapturedPacket> next();
+    [[nodiscard]] std::optional<CapturedPacket> Next();
     [[nodiscard]] PacketRead Read() override
     {
-        auto packet = next();
+        auto packet = Next();
         if (packet)
         {
             return std::move(*packet);
         }
         return SourceEnd{};
     }
-    [[nodiscard]] const SourceMetadata &metadata() const noexcept
+    [[nodiscard]] const SourceMetadata &Metadata() const noexcept
     {
         return metadata_;
     }

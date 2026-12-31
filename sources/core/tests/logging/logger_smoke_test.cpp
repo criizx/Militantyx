@@ -2,12 +2,12 @@
 
 int main()
 {
-    using militantyx::Logging::Flush;
-    using militantyx::Logging::Initialize;
-    using militantyx::Logging::Log;
-    using militantyx::Logging::LoggerOptions;
-    using militantyx::Logging::LogLevel;
-    using militantyx::Logging::SetLevel;
+    using militantyx::logging::Flush;
+    using militantyx::logging::Initialize;
+    using militantyx::logging::Log;
+    using militantyx::logging::LoggerOptions;
+    using militantyx::logging::LogLevel;
+    using militantyx::logging::SetLevel;
 
     Initialize(LoggerOptions{.level = LogLevel::Trace});
     Log(LogLevel::Info, "militantyx logger initialized");

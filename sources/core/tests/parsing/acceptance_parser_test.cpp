@@ -95,14 +95,14 @@ TEST_CASE("T02 truncated payload with full headers is accepted and keeps IP byte
 {
     const auto full = std::get<ParsedPacket>(DecodePacket(TcpFrame(100, 14 + 100)));
     const auto cut = std::get<ParsedPacket>(DecodePacket(TcpFrame(100, 14 + 20 + 20 + 10)));
-    CHECK_FALSE(full.payload_truncated);
-    CHECK(cut.payload_truncated);
-    CHECK(cut.ip_total_length == 100);
-    CHECK(cut.src_ipv4 == full.src_ipv4);
-    CHECK(cut.dst_ipv4 == full.dst_ipv4);
-    CHECK(cut.src_port == full.src_port);
-    CHECK(cut.dst_port == full.dst_port);
-    CHECK(cut.tcp_flags == full.tcp_flags);
+    CHECK_FALSE(full.payloadTruncated);
+    CHECK(cut.payloadTruncated);
+    CHECK(cut.ipTotalLength == 100);
+    CHECK(cut.srcIpv4 == full.srcIpv4);
+    CHECK(cut.dstIpv4 == full.dstIpv4);
+    CHECK(cut.srcPort == full.srcPort);
+    CHECK(cut.dstPort == full.dstPort);
+    CHECK(cut.tcpFlags == full.tcpFlags);
 }
 
 TEST_CASE("T03 incomplete TCP header is rejected as truncated_header", "[acceptance]")
@@ -111,7 +111,7 @@ TEST_CASE("T03 incomplete TCP header is rejected as truncated_header", "[accepta
     {
         const auto result = DecodePacket(TcpFrame(100, captured));
         REQUIRE(std::holds_alternative<ParseIssue>(result));
-        CHECK(std::get<ParseIssue>(result) == ParseIssue::truncated_header);
+        CHECK(std::get<ParseIssue>(result) == ParseIssue::TruncatedHeader);
         CHECK_FALSE(IsOutsideScope(std::get<ParseIssue>(result)));
     }
 }
@@ -124,10 +124,10 @@ TEST_CASE("T03a TCP options cut by snaplen are accepted as payload truncation", 
     const auto result = DecodePacket(frame);
     REQUIRE(std::holds_alternative<ParsedPacket>(result));
     const auto parsed = std::get<ParsedPacket>(result);
-    CHECK(parsed.payload_truncated);
-    CHECK(parsed.ip_total_length == 100);
-    CHECK(parsed.src_port == 443);
-    CHECK(parsed.tcp_flags == 0x10);
+    CHECK(parsed.payloadTruncated);
+    CHECK(parsed.ipTotalLength == 100);
+    CHECK(parsed.srcPort == 443);
+    CHECK(parsed.tcpFlags == 0x10);
 }
 
 TEST_CASE("T04a A fragment of an unsupported transport stays outside scope", "[acceptance]")
@@ -138,7 +138,7 @@ TEST_CASE("T04a A fragment of an unsupported transport stays outside scope", "[a
         frame.data[14 + 9] = std::byte{1}; // ICMP
         const auto result = DecodePacket(frame);
         REQUIRE(std::holds_alternative<ParseIssue>(result));
-        CHECK(std::get<ParseIssue>(result) == ParseIssue::unsupported_transport);
+        CHECK(std::get<ParseIssue>(result) == ParseIssue::UnsupportedTransport);
         CHECK(IsOutsideScope(std::get<ParseIssue>(result)));
     }
 }
@@ -147,7 +147,7 @@ TEST_CASE("T04 IPv4 fragment (MF=1) is excluded from flow input", "[acceptance]"
 {
     const auto result = DecodePacket(TcpFrame(80, 14 + 80, 0x2000));
     REQUIRE(std::holds_alternative<ParseIssue>(result));
-    CHECK(std::get<ParseIssue>(result) == ParseIssue::fragmented_ipv4);
+    CHECK(std::get<ParseIssue>(result) == ParseIssue::FragmentedIpv4);
     CHECK_FALSE(IsOutsideScope(std::get<ParseIssue>(result)));
 }
 
@@ -160,18 +160,18 @@ TEST_CASE("T07 partial record header after the last record is a fatal source err
     bytes.append(7, '\x01'); // incomplete 16-byte record header
     const TempPcap file(bytes);
     PcapFileSource source(file.path);
-    REQUIRE(source.next().has_value());
-    REQUIRE(source.next().has_value());
-    CHECK_THROWS_AS(source.next(), CaptureError);
+    REQUIRE(source.Next().has_value());
+    REQUIRE(source.Next().has_value());
+    CHECK_THROWS_AS(source.Next(), CaptureError);
     // The source stays failed rather than silently reporting EOF.
-    CHECK_THROWS_AS(source.next(), CaptureError);
+    CHECK_THROWS_AS(source.Next(), CaptureError);
 }
 
 TEST_CASE("T08 global header only yields a normal EOF with zero records", "[acceptance]")
 {
     const TempPcap file(GlobalHeader());
     PcapFileSource source(file.path);
-    CHECK(source.metadata().link_type == 1);
-    CHECK_FALSE(source.next().has_value());
-    CHECK_FALSE(source.next().has_value());
+    CHECK(source.Metadata().linkType == 1);
+    CHECK_FALSE(source.Next().has_value());
+    CHECK_FALSE(source.Next().has_value());
 }

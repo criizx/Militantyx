@@ -9,7 +9,7 @@ namespace
 {
 militantyx::capture::CapturedPacket ReadPacket(PcapFileSource &source)
 {
-    auto packet = source.next();
+    auto packet = source.Next();
     if (!packet)
     {
         throw std::runtime_error("Expected a packet, got EOF");
@@ -53,27 +53,27 @@ class Fixture
         const auto base = std::filesystem::temp_directory_path();
         for (unsigned attempt = 0; attempt < 1000; ++attempt)
         {
-            directory = base / ("militantyx-pcap-" +
-                                std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
-                                std::to_string(attempt));
-            if (std::filesystem::create_directory(directory))
+            directory_ = base / ("militantyx-pcap-" +
+                                 std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "-" +
+                                 std::to_string(attempt));
+            if (std::filesystem::create_directory(directory_))
             {
                 break;
             }
-            directory.clear();
+            directory_.clear();
         }
-        if (directory.empty())
+        if (directory_.empty())
         {
             throw std::runtime_error("Cannot create fixture directory");
         }
-        path = directory / "input.pcap";
+        path = directory_ / "input.pcap";
         std::ofstream stream(path, std::ios::binary);
         stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
     }
     ~Fixture()
     {
         std::error_code ignored;
-        std::filesystem::remove_all(directory, ignored);
+        std::filesystem::remove_all(directory_, ignored);
     }
     Fixture(const Fixture &) = delete;
     Fixture &operator=(const Fixture &) = delete;
@@ -82,7 +82,7 @@ class Fixture
     std::filesystem::path path;
 
   private:
-    std::filesystem::path directory;
+    std::filesystem::path directory_;
 };
 } // namespace
 TEST_CASE("PCAP supports both byte orders and both timestamp precisions")
@@ -98,17 +98,17 @@ TEST_CASE("PCAP supports both byte orders and both timestamp precisions")
             PcapFileSource source(fixture.path);
             const auto first = ReadPacket(source);
 
-            CHECK(first.timestamp_ns == 2000000000ULL + (nano ? 123ULL : 123000ULL));
-            CHECK(first.packet_index == 0);
-            CHECK(first.original_length == 4);
+            CHECK(first.timestampNs == 2000000000ULL + (nano ? 123ULL : 123000ULL));
+            CHECK(first.packetIndex == 0);
+            CHECK(first.originalLength == 4);
             REQUIRE(first.data.size() == 3);
             CHECK(first.data[0] == std::byte{'a'});
-            CHECK(source.metadata().little_endian == little);
-            CHECK(source.metadata().nanosecond_precision == nano);
-            CHECK(ReadPacket(source).packet_index == 1);
+            CHECK(source.Metadata().littleEndian == little);
+            CHECK(source.Metadata().nanosecondPrecision == nano);
+            CHECK(ReadPacket(source).packetIndex == 1);
             CHECK(first.data[2] == std::byte{'c'});
-            CHECK_FALSE(source.next());
-            CHECK_FALSE(source.next());
+            CHECK_FALSE(source.Next());
+            CHECK_FALSE(source.Next());
         }
     }
 }
@@ -117,13 +117,13 @@ TEST_CASE("PCAP empty capture and zero-byte records are valid")
     auto bytes = Header();
     const Fixture empty(bytes);
     PcapFileSource source(empty.path);
-    CHECK_FALSE(source.next());
+    CHECK_FALSE(source.Next());
     Record(bytes, true, 0, 0, 0);
     bytes.resize(bytes.size() - 3);
     const Fixture zero(bytes);
     PcapFileSource zeroSource(zero.path);
     REQUIRE(ReadPacket(zeroSource).data.empty());
-    CHECK_FALSE(zeroSource.next());
+    CHECK_FALSE(zeroSource.Next());
 }
 TEST_CASE("PCAP rejects every truncated global header")
 {
@@ -155,8 +155,8 @@ TEST_CASE("PCAP distinguishes partial record from EOF and remains failed")
     {
         const Fixture fixture(bytes.substr(0, size));
         PcapFileSource source(fixture.path);
-        REQUIRE_THROWS_AS(source.next(), CaptureError);
-        REQUIRE_THROWS_AS(source.next(), CaptureError);
+        REQUIRE_THROWS_AS(source.Next(), CaptureError);
+        REQUIRE_THROWS_AS(source.Next(), CaptureError);
     }
 }
 TEST_CASE("PCAP rejects invalid lengths and timestamp fractions")
@@ -168,7 +168,7 @@ TEST_CASE("PCAP rejects invalid lengths and timestamp fractions")
                kind == 2 ? 65536U : 4U);
         const Fixture fixture(bytes);
         PcapFileSource source(fixture.path);
-        REQUIRE_THROWS_AS(source.next(), CaptureError);
+        REQUIRE_THROWS_AS(source.Next(), CaptureError);
     }
 }
 
@@ -178,7 +178,7 @@ TEST_CASE("PCAP reader accepts Ethernet and Linux SLL/SLL2 link types only")
     {
         const Fixture fixture(Header(true, false, linkType));
         PcapFileSource source(fixture.path);
-        CHECK(source.metadata().link_type == linkType);
+        CHECK(source.Metadata().linkType == linkType);
     }
     for (const std::uint32_t linkType : {0U, 101U, 105U, 228U})
     {

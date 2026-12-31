@@ -74,24 +74,24 @@ struct AddResult
 class FlowTable
 {
   public:
-    explicit FlowTable(FlowConfig config = {});
+    explicit FlowTable(FlowConfig options = {});
     // flow is the sequence of the flow that received the packet, even if RST closed it.
     [[nodiscard]] AddResult Add(const parsing::ParsedPacket &packet, const std::string &scope);
     [[nodiscard]] std::vector<FlowRecord> Finish();
     [[nodiscard]] std::size_t Size() const noexcept
     {
-        return flows.size();
+        return flows_.size();
     }
 
   private:
     [[nodiscard]] std::pair<std::uint64_t, EndReason> Deadline(const FlowRecord &flow) const noexcept;
-    FlowConfig config;
-    std::map<FlowKey, FlowRecord> flows;
-    std::set<std::pair<std::uint64_t, FlowKey>> deadlines;
-    std::optional<std::uint64_t> lastTimestamp;
-    std::optional<std::uint64_t> lastIndex;
-    std::uint64_t nextSequence{};
-    bool finished{};
-    bool failed{};
+    FlowConfig config_;
+    std::map<FlowKey, FlowRecord> flows_;
+    std::set<std::pair<std::uint64_t, FlowKey>> deadlines_;
+    std::optional<std::uint64_t> lastTimestamp_;
+    std::optional<std::uint64_t> lastIndex_;
+    std::uint64_t nextSequence_{};
+    bool finished_{};
+    bool failed_{};
 };
 } // namespace militantyx::flow

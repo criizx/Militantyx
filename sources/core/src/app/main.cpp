@@ -206,14 +206,14 @@ int RunExtract(int argc, char **argv)
                          "quality.json).\n";
             return 0;
         }
-        militantyx::Logging::Log(militantyx::Logging::LogLevel::Info, "Starting offline extraction for {}",
+        militantyx::logging::Log(militantyx::logging::LogLevel::Info, "Starting offline extraction for {}",
                                  config.pcapPath.string());
         const auto summary = militantyx::graph::ExtractPcap(config);
-        militantyx::Logging::Log(militantyx::Logging::LogLevel::Info,
+        militantyx::logging::Log(militantyx::logging::LogLevel::Info,
                                  "Extraction completed: records={}, accepted={}, flows={}, slices={}, windows={}",
                                  summary.records, summary.accepted, summary.flowsTotal, summary.slicesTotal,
                                  summary.windowsEmitted);
-        militantyx::Logging::Flush();
+        militantyx::logging::Flush();
         std::cout << "{\"schema_version\":1,\"stage\":\"extract\",\"capture_id\":"
                   << militantyx::graph::EscapeJson(summary.captureId) << ",\"records\":" << summary.records
                   << ",\"accepted\":" << summary.accepted << ",\"rejected\":" << summary.rejected
@@ -226,8 +226,8 @@ int RunExtract(int argc, char **argv)
     }
     catch (const std::exception &error)
     {
-        militantyx::Logging::Log(militantyx::Logging::LogLevel::Error, "Extraction failed: {}", error.what());
-        militantyx::Logging::Flush();
+        militantyx::logging::Log(militantyx::logging::LogLevel::Error, "Extraction failed: {}", error.what());
+        militantyx::logging::Flush();
         std::cout << "{\"schema_version\":1,\"stage\":\"extract\",\"status\":\"error\"}\n";
         return 1;
     }
@@ -268,7 +268,7 @@ int main(int argc, char **argv)
     Summary summary;
     try
     {
-        militantyx::Logging::Initialize();
+        militantyx::logging::Initialize();
         if (argc >= 2 && std::string_view(argv[1]) == "extract")
         {
             return RunExtract(argc, argv);
@@ -281,14 +281,14 @@ int main(int argc, char **argv)
                          "Decode-only summary by default; use 'extract' to export graphs, flows, and slices.\n";
             return 0;
         }
-        militantyx::Logging::Log(militantyx::Logging::LogLevel::Info, "Starting {} decode session",
+        militantyx::logging::Log(militantyx::logging::LogLevel::Info, "Starting {} decode session",
                                  options.file.empty() ? "live" : "offline");
         std::unique_ptr<militantyx::capture::PacketSource> source;
         std::uint32_t linkType = militantyx::parsing::kLinkTypeEthernet; // the live source requires Ethernet
         if (!options.file.empty())
         {
             auto file = std::make_unique<militantyx::capture::PcapFileSource>(options.file);
-            linkType = file->metadata().link_type;
+            linkType = file->Metadata().linkType;
             source = std::move(file);
         }
         else
@@ -340,7 +340,7 @@ int main(int argc, char **argv)
             if (const auto *packet = std::get_if<militantyx::parsing::ParsedPacket>(&result))
             {
                 ++summary.accepted;
-                if (packet->payload_truncated)
+                if (packet->payloadTruncated)
                 {
                     ++summary.truncated;
                 }
@@ -359,17 +359,17 @@ int main(int argc, char **argv)
                 }
             }
         }
-        militantyx::Logging::Log(militantyx::Logging::LogLevel::Info,
+        militantyx::logging::Log(militantyx::logging::LogLevel::Info,
                                  "Decode stopped: reason={}, records={}, accepted={}, rejected={}, outside_scope={}",
                                  reason, summary.records, summary.accepted, summary.rejected, summary.outside);
-        militantyx::Logging::Flush();
+        militantyx::logging::Flush();
         Print(summary, reason, exhausted);
         return stopRequested != 0 ? 130 : 0;
     }
     catch (const std::exception &error)
     {
-        militantyx::Logging::Log(militantyx::Logging::LogLevel::Error, "Decode failed: {}", error.what());
-        militantyx::Logging::Flush();
+        militantyx::logging::Log(militantyx::logging::LogLevel::Error, "Decode failed: {}", error.what());
+        militantyx::logging::Flush();
         Print(summary, "error", false);
         return 1;
     }
