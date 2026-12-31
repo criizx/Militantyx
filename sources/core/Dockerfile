@@ -5,7 +5,7 @@ ARG DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     build-essential cmake \
-    libspdlog-dev catch2 ninja-build && \
+    libspdlog-dev catch2 ninja-build python3 && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
@@ -28,6 +28,6 @@ RUN apt-get update && \
     ca-certificates libspdlog1.12 && \
     rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /workspace/build/logger_smoke_test /usr/local/bin/logger_smoke_test
+COPY --from=builder /workspace/build/militantyx /usr/local/bin/militantyx
 
-ENTRYPOINT ["/usr/local/bin/logger_smoke_test"]
+ENTRYPOINT ["/usr/local/bin/militantyx"]

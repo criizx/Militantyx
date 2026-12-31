@@ -1,14 +1,15 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <utility>
 
 #include <spdlog/spdlog.h>
 
-namespace Militantyx::Logging
+namespace militantyx::Logging
 {
-enum class LogLevel
+enum class LogLevel : std::uint8_t
 {
     Trace,
     Debug,
@@ -35,4 +36,4 @@ template <typename... Args> void Log(LogLevel level, spdlog::format_string_t<Arg
 {
     spdlog::log(ToSpdlogLevel(level), format, std::forward<Args>(args)...);
 }
-} // namespace Militantyx::Logging
+} // namespace militantyx::Logging

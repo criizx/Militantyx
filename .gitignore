@@ -17,3 +17,13 @@ coverage/
 
 .idea/
 .vscode/
+
+# Dashboard demo output
+demo-data/
+demo-results/
+
+# Local experiment and benchmark outputs; raw captures never go into git
+artifacts/
+/runs/
+*.pcap
+*.pcapng

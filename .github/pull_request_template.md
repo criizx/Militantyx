@@ -4,10 +4,10 @@
 
 ## Затронутые компоненты
 
-- [ ] C++-ядро или backend (`sources/core`)
-- [ ] ML-сервис (`sources/ml`)
-- [ ] Веб-интерфейс (`sources/dashboard`)
-- [ ] Общие контракты или схема ClickHouse
+- [ ] C++-ядро (`sources/core`)
+- [ ] ML-модуль (`sources/ml`)
+- [ ] Дашборд (`sources/dashboard`)
+- [ ] Формат файлов (graphs.json, flows.ndjson, metrics.json, scores.ndjson)
 - [ ] Инфраструктура, CI или документация
 
 ## Проверка

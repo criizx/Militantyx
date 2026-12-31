@@ -1,0 +1,6 @@
+/data/
+/artifacts/
+/demo-data/
+/demo-results/
+/.venv/
+*.egg-info/

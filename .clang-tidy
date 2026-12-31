@@ -10,7 +10,7 @@ Checks: >
   readability-make-member-function-const,
   readability-redundant-*
 WarningsAsErrors: ''
-HeaderFilterRegex: '^sources/core/(src|include|tests)/'
+HeaderFilterRegex: '(^|/)sources/core/(src|include|tests)/'
 CheckOptions:
   readability-identifier-naming.NamespaceCase: CamelCase # PascalCase
 

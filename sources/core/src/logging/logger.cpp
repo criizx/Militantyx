@@ -5,7 +5,7 @@
 
 #include <spdlog/sinks/stdout_color_sinks.h>
 
-namespace Militantyx::Logging
+namespace militantyx::Logging
 {
 namespace
 {
@@ -16,7 +16,7 @@ void Initialize(const LoggerOptions &options)
 {
     const std::scoped_lock lock{initializationMutex};
 
-    auto sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+    auto sink = std::make_shared<spdlog::sinks::stderr_color_sink_mt>();
     auto logger = std::make_shared<spdlog::logger>("militantyx", std::move(sink));
 
     logger->set_pattern(options.pattern);
@@ -61,4 +61,4 @@ spdlog::level::level_enum ToSpdlogLevel(const LogLevel level) noexcept
 
     return spdlog::level::off;
 }
-} // namespace Militantyx::Logging
+} // namespace militantyx::Logging

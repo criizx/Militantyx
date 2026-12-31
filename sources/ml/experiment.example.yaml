@@ -1,0 +1,63 @@
+# Example config for:
+#   python -m militantyx_ml.run_experiments --config experiment.yaml --out runs/exp01
+# --out must not exist (artifacts are never overwritten). Unknown keys are errors.
+# All paths are relative to the current working directory.
+
+name: thesis-main            # optional; used in dashboard titles (default: file stem)
+
+graphs:                      # required: graphs.json from `militantyx extract`, one or more captures
+  - runs/cap01/graphs.json
+  - runs/cap02/graphs.json
+slices:                      # flow-window-slices.ndjson of the same captures; required when B0 is used
+  - runs/cap01/flow-window-slices.ndjson
+  - runs/cap02/flow-window-slices.ndjson
+labels: labels.csv           # required: capture_id,host_ip,start_ms,end_ms,scenario,label
+split: split.yaml            # required: captures -> {split, group_id}, held_out_scenarios
+
+variants: [B0, B1, B2, B3, N0, N1]   # required; subset of B0 B1 B2 B3 N0 N1
+seeds: [42, 43, 44]          # required; one train+score run per seed and variant
+fpr: 0.01                    # threshold = (1 - fpr) quantile of normal calibration scores
+bootstrap: 1000              # group-level bootstrap CI resamples on the first seed's run (0 = off)
+synthetic: false             # true marks results as wiring checks (propagated to dashboard_meta.json)
+
+iforest:                     # B0-B3
+  n_estimators: 200
+autoencoder:                 # N0/N1 (defaults shown)
+  epochs: 100
+  patience: 10
+  hidden: 64
+  latent: 8
+  lr: 0.001
+  mask_rate: 0.15
+  device: cpu                # cpu | cuda | mps
+  batch_graphs: 16           # window graphs per optimizer step
+  edge_weight: log1p_bytes   # log1p_bytes | none (plain neighbour mean)
+  context_top_k: null        # null = all context hosts; K = keep the K heaviest per window
+  scaler: standard           # standard (mean/std) | robust (median/IQR)
+  score_exclude: null        # null = [missing_iat]; [] = score all features
+
+# feature_subset: v1         # optional: v1 ablation on v2 graphs (default: all)
+# exclude_history_warmup: true  # optional: drop v2 windows with history_complete=false from all splits
+
+# Optional E4: train contamination. Whole windows of the pool captures are added to train
+# (ordered by capture_id, window start) until contaminated target nodes / train target nodes >= p.
+# Pool captures must not be in `split`, need known (0/1) target labels, and must not share a
+# malicious scenario with the test split (the run aborts otherwise).
+e4:
+  fractions: [0.0, 0.01, 0.05, 0.10]
+  variants: [B3, N1]
+  pool_graphs: [runs/pool01/graphs.json]
+  pool_labels: pool-labels.csv
+  pool_slices: []            # flow-window-slices of the pool; required only if B0 is in e4.variants
+  self_clean_drop_fraction: 0.1   # optional extra "+clean" arm (train, drop top-k% by score, retrain)
+
+# Optional E5: perturb attacker traffic of test captures, re-extract, re-score the E1 models.
+e5:
+  extractor: .build/checks/militantyx
+  extract_args: [--targets, 10.0.0.0/24, --window-ms, "60000"]  # runner adds --pcap/--out/--capture-id; must match the schema of `graphs`
+  test_pcaps: {cap-test: path/to/cap-test.pcap}   # test-split capture_id -> original pcap
+  attacker_ips: [10.0.0.10]
+  delays_s: [0, 0.1, 0.5, 2]
+  pads_bytes: [0, 100, 500]
+  variants: [B3, N1]         # must also be listed in top-level variants
+  perturb_seed: 42           # optional (default 42)
